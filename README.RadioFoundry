@@ -4,7 +4,7 @@ its build (src/codebook/*.txt). Built with CODEC2_MODE_EN_DEFAULT=0 CODEC2_MODE_
 __EMBEDDED__ (codebooks in flash; codec2_malloc/calloc/free from the M17 voice path's arena) and
 RFOUNDRY_CODEC2, which marks the one local change: the pitch estimator (nlp.c) uses the encoder's
 512-point forward FFT configuration instead of making its own (codec2.c passes it).
-Also under RFOUNDRY_CODEC2: kiss_fftr.c's error message (stdio) is left out. assert() is
+Also under RFOUNDRY_CODEC2: kiss_fftr.c's error message (stdio) and codec2_open_mlfeat() (fopen) are left out. assert() is
 rfassert/assert.h's, first on the include path: newlib's abort() would take heap from _sbrk,
 which on the radio is the main stack's floor, so a failed check is counted (m17Voice.c) instead.
 Built $(OPT_HOT) with -fsingle-precision-constant -fno-math-errno, as upstream's STM32 build: the

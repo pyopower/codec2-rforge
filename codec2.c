@@ -1862,6 +1862,7 @@ void codec2_set_softdec(struct CODEC2 *c2, float *softdec) {
   c2->softdec = softdec;
 }
 
+#ifndef RFOUNDRY_CODEC2	// a PC tool's: its fopen() would bring newlib's _open, which the radio lacks
 void codec2_open_mlfeat(struct CODEC2 *codec2_state, char *feat_fn,
                         char *model_fn) {
   if ((codec2_state->fmlfeat = fopen(feat_fn, "wb")) == NULL) {
@@ -1877,6 +1878,7 @@ void codec2_open_mlfeat(struct CODEC2 *codec2_state, char *feat_fn,
     }
   }
 }
+#endif
 
 #ifndef __EMBEDDED__
 void codec2_load_codebook(struct CODEC2 *codec2_state, int num,
