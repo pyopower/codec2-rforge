@@ -36,6 +36,12 @@
 #include "codec2_fft.h"
 #include "defines.h"
 #include "dump.h"
+
+#ifdef RFOUNDRY_CODEC2
+#include "rf_fastmath.h"
+#else
+#define rf_powf powf
+#endif
 #include "lpc.h"
 #include "lsp.h"
 #include "mbest.h"
@@ -387,7 +393,7 @@ void lpc_post_filter(codec2_fftr_cfg fftr_fwd_cfg, float Pw[], float ak[],
 
   e_after = 1E-4;
   for (i = 0; i < FFT_ENC / 2; i++) {
-    Pfw = powf(Rw[i], beta);
+    Pfw = rf_powf(Rw[i], beta);
     Pw[i] *= Pfw * Pfw;
     e_after += Pw[i];
   }

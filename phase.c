@@ -38,6 +38,9 @@
 #include "defines.h"
 #include "kiss_fft.h"
 #include "sine.h"
+#ifdef RFOUNDRY_CODEC2
+#include "rf_fastmath.h"
+#endif
 
 /*---------------------------------------------------------------------------*\
 
@@ -183,16 +186,24 @@ void phase_synth_zero_order(
     /* generate excitation */
 
     if (model->voiced) {
+#ifdef RFOUNDRY_CODEC2
+      rf_sincosf(ex_phase[0] * m, &Ex[m].imag, &Ex[m].real);
+#else
       Ex[m].real = cosf(ex_phase[0] * m);
       Ex[m].imag = sinf(ex_phase[0] * m);
+#endif
     } else {
       /* When a few samples were tested I found that LPC filter
          phase is not needed in the unvoiced case, but no harm in
          keeping it.
       */
       float phi = TWO_PI * (float)codec2_rand() / CODEC2_RAND_MAX;
+#ifdef RFOUNDRY_CODEC2
+      rf_sincosf(phi, &Ex[m].imag, &Ex[m].real);
+#else
       Ex[m].real = cosf(phi);
       Ex[m].imag = sinf(phi);
+#endif
     }
 
     /* filter using LPC filter */
@@ -202,7 +213,11 @@ void phase_synth_zero_order(
 
     /* modify sinusoidal phase */
 
+#ifdef RFOUNDRY_CODEC2
+    new_phi = rf_atan2f(A_[m].imag, A_[m].real + 1E-12);
+#else
     new_phi = atan2f(A_[m].imag, A_[m].real + 1E-12);
+#endif
     model->phi[m] = new_phi;
   }
 }

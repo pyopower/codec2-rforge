@@ -10,3 +10,9 @@ which on the radio is the main stack's floor, so a failed check is counted (m17V
 Built $(OPT_HOT) with -fsingle-precision-constant -fno-math-errno, as upstream's STM32 build: the
 Cortex-M4 FPU has single precision only, and Codec2's double constants made its FFT, synthesis
 and filters call software doubles (a 3200 frame took over 20 ms to encode).
+Also under RFOUNDRY_CODEC2, the decoder's hot loops use rf_fastmath.h (our own): rf_powf in the LPC
+post filter (quantise.c aks_to_M2), rf_sincosf and rf_atan2f in the phase synthesis (phase.c) and
+rf_sincosf in synthesise (sine.c). On the Cortex-M4 at 72 MHz newlib's powf, sinf, cosf and atan2f
+made a decode take 21 ms a 20 ms frame, with the soft modem's share: the CPU saturated for a whole
+received call and the watchdog restarted the radio. The decoded speech differs by at most 1 LSB
+(89 dB SNR against the library functions, tests/data/voice).

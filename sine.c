@@ -39,6 +39,9 @@
 
 #include "defines.h"
 #include "kiss_fft.h"
+#ifdef RFOUNDRY_CODEC2
+#include "rf_fastmath.h"
+#endif
 
 #define HPF_BETA 0.125
 
@@ -620,8 +623,17 @@ void synthesise(int n_samp, codec2_fftr_cfg fftr_inv_cfg,
     if (b > ((FFT_DEC / 2) - 1)) {
       b = (FFT_DEC / 2) - 1;
     }
+#ifdef RFOUNDRY_CODEC2
+    {
+      float sn, cs;
+      rf_sincosf(model->phi[l], &sn, &cs);
+      Sw_[b].real = model->A[l] * cs;
+      Sw_[b].imag = model->A[l] * sn;
+    }
+#else
     Sw_[b].real = model->A[l] * cosf(model->phi[l]);
     Sw_[b].imag = model->A[l] * sinf(model->phi[l]);
+#endif
   }
 
   /* Perform inverse DFT */
