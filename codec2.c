@@ -11,6 +11,7 @@
 
 /*
   Copyright (C) 2010 David Rowe
+  Copyright (c) 2026 Henri Lavikainen OH6HL (changes)
 
   All rights reserved.
 
@@ -39,6 +40,9 @@
 #include "bpfb.h"
 #include "codec2_fft.h"
 #include "codec2_internal.h"
+#ifdef CODEC2_FIXED_3200
+#include "codec2_fixed_3200.h"
+#endif
 #include "debug_alloc.h"
 #include "defines.h"
 #include "dump.h"
@@ -104,6 +108,15 @@ static void ear_protection(float in_out[], int n);
 
 \*---------------------------------------------------------------------------*/
 
+#ifdef CODEC2_HIFI_3200_DEC
+/* codec2_decode's function pointer takes the codec, which holds the
+   high-fidelity decoder's state (RadioFoundry addition) */
+static void codec2_hifi_3200_decode_c2(struct CODEC2 *c2, short speech[],
+                                       const unsigned char *bits) {
+  codec2_hifi_3200_decode(&c2->hifi_dec, speech, bits);
+}
+#endif
+
 struct CODEC2 *codec2_create(int mode) {
   struct CODEC2 *c2;
   int i, l;
@@ -126,6 +139,22 @@ struct CODEC2 *codec2_create(int mode) {
   if (c2 == NULL) return NULL;
 
   c2->mode = mode;
+#ifdef CODEC2_FIXED_3200
+  if (CODEC2_MODE_ACTIVE(CODEC2_MODE_3200, mode)) {
+    memset(c2, 0, sizeof(*c2));
+    c2->mode = mode;
+    c2->gray = 1;
+    c2->encode = codec2_fixed_3200_encode;
+#ifdef CODEC2_HIFI_3200_DEC
+    c2->decode = codec2_hifi_3200_decode_c2;
+    codec2_hifi_3200_dec_init(&c2->hifi_dec);
+#else
+    c2->decode = codec2_fixed_3200_decode;
+#endif
+    codec2_fixed_3200_init(c2);
+    return c2;
+  }
+#endif
 
   /* store constants in a few places for convenience */
 
@@ -288,6 +317,12 @@ struct CODEC2 *codec2_create(int mode) {
 
 void codec2_destroy(struct CODEC2 *c2) {
   assert(c2 != NULL);
+#ifdef CODEC2_FIXED_3200
+  if (CODEC2_MODE_ACTIVE(CODEC2_MODE_3200, c2->mode)) {
+    FREE(c2);
+    return;
+  }
+#endif
   FREE(c2->bpf_buf);
   nlp_destroy(c2->nlp);
   codec2_fft_free(c2->fft_fwd_cfg);
@@ -437,6 +472,9 @@ void codec2_decode_ber(struct CODEC2 *c2, short speech[],
 
 void codec2_encode_3200(struct CODEC2 *c2, unsigned char *bits,
                         short speech[]) {
+#ifdef CODEC2_FIXED_3200
+  codec2_fixed_3200_encode(c2, bits, speech);
+#else
   MODEL model;
   float ak[LPC_ORD + 1];
   float lsps[LPC_ORD];
@@ -471,6 +509,7 @@ void codec2_encode_3200(struct CODEC2 *c2, unsigned char *bits,
     pack(bits, &nbit, lspd_indexes[i], lspd_bits(i));
   }
   assert(nbit == (unsigned)codec2_bits_per_frame(c2));
+#endif
 }
 
 /*---------------------------------------------------------------------------*\

@@ -11,6 +11,7 @@
 
 /*
   Copyright (C) 2012 David Rowe
+  Copyright (c) 2026 Henri Lavikainen OH6HL (changes)
 
   All rights reserved.
 
@@ -29,9 +30,16 @@
 #ifndef __CODEC2_INTERNAL__
 #define __CODEC2_INTERNAL__
 #include <stdbool.h>
+#include <stdint.h>
 
 #include "codec2_fft.h"
 #include "newamp1.h"
+#ifdef CODEC2_HIFI_3200_DEC
+#ifndef CODEC2_FIXED_3200
+#error "CODEC2_HIFI_3200_DEC replaces the decoder of CODEC2_FIXED_3200: define both"
+#endif
+#include "codec2_hifi_3200_dec.h"
+#endif
 
 struct CODEC2 {
   int mode;
@@ -49,6 +57,19 @@ struct CODEC2 {
   float hpf_states[2];          /* high pass filter states                   */
   void *nlp;                    /* pitch predictor states                    */
   int gray;                     /* non-zero for gray encoding                */
+#ifdef CODEC2_FIXED_3200
+  int16_t fixed_sn[320];        /* 40 ms input history for the integer-only 3200 encoder */
+  int16_t fixed_pitch;          /* previous voiced pitch, in samples */
+#ifdef CODEC2_HIFI_3200_DEC
+  struct codec2_hifi_dec hifi_dec; /* the high-fidelity integer 3200 decoder instead of the one below */
+#else
+  uint16_t fixed_rx_lsp[LPC_ORD];
+  int16_t fixed_rx_energy;
+  uint32_t fixed_rx_pitch, fixed_rx_phase, fixed_rx_rng;
+  int32_t fixed_rx_tail[80];
+  bool fixed_rx_voiced;
+#endif
+#endif
 
   codec2_fftr_cfg fftr_inv_cfg; /* inverse FFT config                        */
   float *Sn_;                   /* [2*n_samp] synthesised output speech      */
